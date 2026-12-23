@@ -1,4 +1,4 @@
-// Teclado y pantalla completa de la versión web. Unreal lo carga con IntroShellScript (meta ue-shell).
+// Teclado, mandos y pantalla completa de la versión web. Unreal lo carga con IntroShellScript (meta ue-shell).
 // Las teclas siguen llegando al juego: aquí solo se cancela lo que haría el navegador con ellas.
 (() => {
   'use strict';
@@ -35,6 +35,44 @@
   }
   // Cerrar o recargar la pestaña sin querer: el navegador pregunta antes.
   window.addEventListener('beforeunload', (e) => { if (playing()) { e.preventDefault(); e.returnValue = ''; } });
+
+  // Mandos. El motor lee navigator.getGamepads() y suma los sticks al teclado: un mando con el stick desviado, o un aparato que
+  // el navegador toma por mando (volante, joystick virtual, auriculares), mueve al personaje solo y anula las teclas.
+  // Un mando no cuenta hasta que se usa: un botón o, si es un mando estándar, un stick llevado lejos de su reposo (los demás
+  // aparatos saltan de valor solos al conectarse). El reposo es el valor que lleva un segundo quieto. Una tecla devuelve el
+  // control al teclado.
+  const readPads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : null;
+  if (readPads) {
+    const WAKE = 0.6, DEAD = 0.25, STILL = 1000;
+    const seen = new Map();   // hueco -> { id, rest, last, since, stuck, used, awake }
+    const down = (b) => !!b && (b.pressed || b.value > 0.5);
+    const filter = (pad, slot) => {
+      if (!pad || !pad.connected) { seen.delete(slot); return null; }
+      const now = performance.now(), standard = pad.mapping === 'standard';
+      let s = seen.get(slot);
+      if (!s || s.id !== pad.id) {
+        s = { id: pad.id, rest: [...pad.axes], last: [...pad.axes], since: pad.axes.map(() => now), stuck: pad.buttons.map(down), used: false, awake: false };
+        seen.set(slot, s);
+      }
+      pad.buttons.forEach((b, i) => { if (!down(b)) s.stuck[i] = false; });
+      if (!s.awake) pad.axes.forEach((v, i) => {
+        if (Math.abs(v - s.last[i]) > 0.05) { s.last[i] = v; s.since[i] = now; }
+        else if (now - s.since[i] > STILL && (!standard || Math.abs(v) <= WAKE)) s.rest[i] = v;
+      });
+      const buttons = pad.buttons.map((b, i) => (s.stuck[i] ? { pressed: false, touched: false, value: 0 } : b));
+      const moved = pad.axes.map((v, i) => v - (s.rest[i] || 0));
+      if (!s.awake && (buttons.some(down) || (standard && moved.some((v) => Math.abs(v) > WAKE)))) {
+        s.awake = s.used = true;
+        console.log('PAGE GAMEPAD on ' + slot);
+      }
+      if (!s.used) return null;
+      const axes = moved.map((v) => (!s.awake || Math.abs(v) < DEAD ? 0
+        : Math.sign(v) * Math.min(1, (Math.abs(v) - DEAD) / (1 - DEAD))));
+      return { id: pad.id, index: pad.index, connected: true, mapping: pad.mapping, timestamp: pad.timestamp, axes, buttons };
+    };
+    navigator.getGamepads = () => Array.from(readPads() || [], filter);
+    window.addEventListener('keydown', () => { for (const s of seen.values()) s.awake = false; }, { capture: true });
+  }
 
   const button = document.createElement('button');
   button.id = 'parolia-fs';
