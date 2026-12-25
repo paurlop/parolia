@@ -87,7 +87,7 @@
 <meta name="ue-min-cpus" content="4">
 <meta name="ue-min-memory-gb" content="8">
 <meta name="ue-texture-formats" content="texture-compression-bc">
-<meta name="ue-mobile" content="warn">
+<meta name="ue-mobile" content="allow">
 <!-- The lowest GPU limits the game's shaders need, below which the check stops with a message ("maxStorageBuffersPerShaderStage=12,
      maxSampledTexturesPerShaderStage=20"; empty: none). The engine's own (maxStorageBuffersPerShaderStage=9) apply whatever this says -->
 <meta name="ue-min-gpu-limits" content="">
@@ -99,8 +99,8 @@
      size in turn until the browser reserves one), the pthread pool ("pool=32") and a frame cap ("fps=30", a ceiling on the
      frame rate), space-separated, and the profile's engine arguments (ue-args-<profile>). Empty: the link's memory and pool, frames at
      the display's rate -->
-<meta name="ue-profile-ios" content="">
-<meta name="ue-profile-android" content="">
+<meta name="ue-profile-ios" content="fps=30">
+<meta name="ue-profile-android" content="fps=30">
 <meta name="ue-args-ios" content="">
 <meta name="ue-args-android" content="">
 <!-- Data cache (sw.js): when to ask for persistent storage (load|ready|never). The host turns the cache off for everyone by
@@ -315,6 +315,7 @@ td:first-child{white-space:nowrap;color:var(--accent);width:1%}
     <div class="row" id="error-fix" hidden><button class="primary" id="error-copy" type="button" data-i18n>Copy the link for Chrome</button><a class="button" id="error-get" href="https://www.google.com/chrome/" target="_blank" rel="noopener" data-i18n>Get Chrome</a></div>
     <div class="row"><button id="log" data-i18n>Download the log</button><button id="report" hidden data-i18n>Send a report</button><button id="reload" data-i18n>Reload</button></div></div>
 </div>
+<script src="parolia-movil.js"></script>
 <script src="wasm-strings.js"></script>
 <script>
 // The page shell: helpers every script uses; then the page's scripts, in order

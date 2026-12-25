@@ -42,7 +42,8 @@
   // aparatos saltan de valor solos al conectarse). El reposo es el valor que lleva un segundo quieto. Una tecla devuelve el
   // control al teclado.
   const readPads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : null;
-  if (readPads) {
+  const touchPad = window.paroliaPad;   // los controles táctiles (parolia-movil.js)
+  if (readPads || touchPad) {
     const WAKE = 0.6, DEAD = 0.25, STILL = 1000;
     const seen = new Map();   // hueco -> { id, rest, last, since, stuck, used, awake }
     const down = (b) => !!b && (b.pressed || b.value > 0.5);
@@ -70,7 +71,11 @@
         : Math.sign(v) * Math.min(1, (Math.abs(v) - DEAD) / (1 - DEAD))));
       return { id: pad.id, index: pad.index, connected: true, mapping: pad.mapping, timestamp: pad.timestamp, axes, buttons };
     };
-    navigator.getGamepads = () => Array.from(readPads() || [], filter);
+    navigator.getGamepads = () => {
+      const pads = Array.from((readPads && readPads()) || [], filter);
+      if (touchPad && !pads[0]) pads[0] = touchPad();
+      return pads;
+    };
     window.addEventListener('keydown', () => { for (const s of seen.values()) s.awake = false; }, { capture: true });
   }
 
